@@ -38,10 +38,10 @@
 # =============================================================================
 
 version: 1
-revision: 2
+revision: 3
 project: ep-volunteer-map
 owner: rkerth-cc
-last_verified: 2026-09-25
+last_verified: 2026-12-23
 
 status:
   # The first-run freeze lifted 2026-09-25: Rob reviewed and approved the
@@ -49,7 +49,10 @@ status:
   # Lifting it does NOT make the task dispatchable. That still needs Rob's
   # grant in the meta catalog, and the Task Scheduler vehicle stays disabled
   # until then.
-  freezes: []
+  freezes:
+    - "Off for the cycle: ep-training-map's publish has been off since 2026-11-01 by
+       Rob's ruling, so the sweep's input is stale. Lifts when that publish is
+       running again and Rob re-enables the sweep's Task Scheduler entry."
   # The 2026-09-25 MN skip note was removed 2026-10-05: both MN trainings had
   # left the payload (sweep report req-ep-volunteer-map-training-map-sweep-20261005).
   in_flight: []
@@ -95,7 +98,7 @@ task_types:
       publish (07:00 / 15:00), and 3 to 7 hours after each training-map
       publish (23:00 / 11:00). Task Scheduler "EP Volunteer Map - training
       sweep agent" runs scripts/run_sweep_agent.ps1, which fires the tower.
-      Registered disabled; enabled with the grant. A missed slot is harmless:
+      Disabled since 2026-11-10 (off-season). A missed slot is harmless:
       Civis republishes the Sheet as it stands.
     detection_surface: >
       scripts/sweep_worklist.py: the training payload's generated_at and

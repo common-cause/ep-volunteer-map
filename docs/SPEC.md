@@ -118,7 +118,10 @@ the moment it exists.
    15:00 publishes the morning's edits the same day.
 7. ~~Header copy and empty-state copy.~~ Settled (Rob, 2026-09-25):
    - Header: **"Volunteer with Election Protection"**, subhead **"Find
-     opportunities in your state."**
+     opportunities in your state."** Under it (Rob, 2026-09-29): **"If there
+     are no opportunities in your state, sign up to phone bank with Common
+     Cause at commoncause.org/phonebank."**, linked to
+     `https://commoncause.org/phonebank`.
    - Empty state: **"There are no listed opportunities in {State} right now.
      You can still sign up to volunteer with Election Protection."** plus a
      button to the main signup, `https://protectthevote.net` (the signup is
@@ -241,6 +244,14 @@ copy), so under the CLAUDE.md routing rule it can't run on Civis. It's a
       Mobilize event with many timeslots, or an organizer's event list.
    4. **The soonest upcoming event,** or the on-demand one, re-picked each run.
    - A blank state with no K link gets `https://protectthevote.net/`.
+   - **Inline hubs** (Rob, 2026-09-29, for TX): a K cell that lists two or
+     more `Label: URL` lines is a link hub written in place, handled exactly
+     like a Linktree (`parse_k_cell`). Before this, such a cell was dropped
+     without a word, because it isn't a single URL.
+   - **Hand-set overrides** (Rob, 2026-09-29) outrank column K:
+     `FRONT_DOOR_OVERRIDES` in `sweep_worklist.py`. **NY → protectthevote.net**:
+     its K link is an Airtable form, not a landing place. It stays PTV until
+     NY gives a better one; then remove the entry.
    - **Link hubs** (Rob, 2026-09-25, for FL): when a state's column K link is
      a Linktree, the state has listed its own roles. The hub replaces the
      training data for that state: one item per role link on the hub, each

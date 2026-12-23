@@ -6,7 +6,19 @@ description, get-involved link) in a Google Sheet. A twice-daily Civis job
 publishes them to GitHub Pages, and each state opens a list of its
 opportunities. Requested by Amy (a state ED); owned and signed off by Rob (campaigns).
 
-## Status: LIVE (not yet embedded)
+## Status: LIVE, off-season since 2026-11-01 (not embedded)
+
+**The page still shows the 2026 list.** Its last content change was
+2026-10-31. What to show off-season is Rob's decision and is still open.
+
+- **The sweep is off.** Its Task Scheduler vehicle was disabled 2026-11-10,
+  because its input (ep-training-map's publish) has been off since 2026-11-01 by
+  ruling. Re-enable only after that chain is back:
+  `Enable-ScheduledTask -TaskName 'EP Volunteer Map - training sweep agent'`.
+- **The Civis publish still runs** (07:00 and 15:00 ET) and finds nothing to
+  change. What the deploy PAT's expiry (~2026-12-24) breaks, and how to pause or
+  resume the job, is in `civis/SCHEDULED_SCRIPTS.md`.
+- `HANDOFF.md` is gitignored here on purpose: this repo is public.
 
 **Read `docs/SPEC.md` first**; it records every decision. The repo is
 **public** (org is on GitHub free, so no Pages from private repos), so keep
@@ -19,11 +31,10 @@ the Sheet id and anything row-like out of it.
   (`bash scripts/build_site.sh && python -m http.server -d _site`)
 - `docs/wordpress_embed.md`: the snippet + runbook for the protectthevote.net admin
 
-Live: Civis job 370504796 runs 07:00 + 15:00 ET. The Sheet was seeded
-2026-09-25 by a Rob-reviewed first sweep (33 rows). The scheduled sweep
-(06:00 / 14:00) is **granted tier 2** (2026-09-25), with its Task Scheduler
-vehicle enabled. First fire: 2026-09-26 06:00. Remaining: send the embed
-runbook to the protectthevote.net admin; rotate the PAT before 2026-12-24.
+History: the Sheet was seeded 2026-09-25 by a Rob-reviewed first sweep (33
+rows), and the scheduled sweep (06:00 / 14:00) was granted tier 2 the same day.
+The protectthevote.net embed never got a target page this cycle; pick it up
+with `docs/wordpress_embed.md` next season.
 
 ## Shape (from the spec)
 
@@ -47,10 +58,9 @@ runbook to the protectthevote.net admin; rotate the PAT before 2026-12-24.
 
 ## Local Python
 
-Python is needed for the sync. The cc-embed scaffold creates no venv, so create
-it with the fleet pattern (`C:/venvs/ep-volunteer-map` plus a `.venv` junction;
-see the meta-project CLAUDE.md), then install `ccef-connections[sheets]`
-editable from its local clone.
+Venv at `C:/venvs/ep-volunteer-map`, junctioned as `.venv`. Provision it with
+`.venv/Scripts/python.exe -m pip install -r requirements.txt`, then install
+`ccef-connections[sheets]` editable from its local clone.
 
 ## PII / Data Handling
 

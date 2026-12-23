@@ -25,6 +25,7 @@
   var MOUNT_ID = "cc-ep-volunteer-map";
   var NS = "cevm";                       // class prefix, scoped under the mount
   var SIGNUP_URL = "https://protectthevote.net/";
+  var PHONEBANK_URL = "https://commoncause.org/phonebank";
 
   var mount = document.getElementById(MOUNT_ID);
   if (!mount) {
@@ -159,6 +160,11 @@
     var head = el("div", NS + "-head");
     head.appendChild(el("h2", NS + "-title", "Volunteer with Election Protection"));
     head.appendChild(el("p", NS + "-sub", "Find opportunities in your state."));
+    // The fallback for a blank state or an empty list (Rob, 2026-09-29).
+    head.appendChild(el("p", NS + "-sub " + NS + "-alt",
+      'If there are no opportunities in your state, sign up to phone bank with '
+      + 'Common Cause at <a href="' + PHONEBANK_URL + '" target="_top">'
+      + 'commoncause.org/phonebank</a>.'));
     mount.appendChild(head);
 
     // ---- state picker (precision, and the accessible path on any screen)

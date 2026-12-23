@@ -73,6 +73,13 @@
   max-width: 62ch;
 }
 
+/* Two sub lines sit close together; the gap before the picker stays 1rem. */
+#cc-ep-volunteer-map .cevm-sub:has(+ .cevm-alt) {
+  margin-bottom: .35rem;
+}
+
+#cc-ep-volunteer-map .cevm-alt a { color: var(--cevm-sea); font-weight: 700; }
+
 #cc-ep-volunteer-map .cevm-sub strong {
   color: var(--cevm-royal);
   font-weight: 700;

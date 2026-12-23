@@ -48,6 +48,40 @@ def test_no_program_state_gets_no_sweep_rows():
         assert any("No program here" in e for e in a.validate({"rows": [r]}, wl))
 
 
+def test_front_door_override_beats_column_k(monkeypatch):
+    monkeypatch.setattr(w, "FRONT_DOOR_OVERRIDES", {"VA": w.PTV_SIGNUP})
+    wl = worklist()
+    va = wl["states"]["VA"]
+    assert va["front_door"] == w.PTV_SIGNUP and va["front_door_override"]
+    assert va["k_link"] == "https://www.example.org/"     # still reported, just outranked
+    assert a.validate({"rows": [row("ext:VA:poll-monitor", "VA", w.PTV_SIGNUP)]}, wl) == []
+    assert any("front door" in e for e in a.validate(
+        {"rows": [row("ext:VA:poll-monitor", "VA", "https://www.example.org/")]}, wl))
+
+
+def test_parse_k_cell():
+    assert w.parse_k_cell("protectthevote.net") == ("https://protectthevote.net/", None)
+    assert w.parse_k_cell("Sign up: https://x.org/form") == ("https://x.org/form", None)
+    assert w.parse_k_cell("") == (None, None)
+    single, hub = w.parse_k_cell("Poll Monitor Link: https://www.mobilize.us/cc/event/1/\n"
+                                 "Legal Monitor Link: https://link.example.org/LM26\xa0")
+    assert single is None
+    assert hub == [{"title": "Poll Monitor", "url": "https://www.mobilize.us/cc/event/1/"},
+                   {"title": "Legal Monitor", "url": "https://link.example.org/LM26"}]
+
+
+def test_inline_hub_state_links_to_its_own_links():
+    payload = {"_meta": {}, "states": {"TX": [{"role": "Poll Monitoring", "url": "https://www.mobilize.us/cc/event/9"}]}}
+    hub = [{"title": "Poll Monitor", "url": "https://www.mobilize.us/cc/event/1/"},
+           {"title": "Legal Monitor", "url": "https://link.example.org/LM26"}]
+    wl = w.build_worklist(payload, [], {}, {"TX": hub})
+    assert not wl["states"]["TX"]["agent_picks_link"]
+    assert a.validate({"rows": [row("ext:TX:legal-monitor", "TX", "https://link.example.org/LM26",
+                                    title="Legal Monitor")]}, wl) == []
+    assert any("link hub" in e for e in a.validate(
+        {"rows": [row("ext:TX:poll-monitor", "TX", "https://www.mobilize.us/cc/event/9")]}, wl))
+
+
 def test_normalize_link():
     assert w.normalize_link("protectthevote.net") == "https://protectthevote.net/"
     assert w.normalize_link("https://protectthevote.net") == "https://protectthevote.net/"
@@ -131,7 +165,6 @@ def test_hub_state_links_to_its_own_hub_links():
     for bad in ("https://linktr.ee/fl", "https://elsewhere.example/"):
         assert any("link hub" in e for e in a.validate({"rows": [row("ext:FL:x", "FL", bad)]}, wl))
     assert w.is_hub("https://linktr.ee/fl") and not w.is_hub("https://protectthevote.net/")
-
 
 
 def test_hub_link_is_one_role():

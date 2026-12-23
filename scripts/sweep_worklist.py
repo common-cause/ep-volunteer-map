@@ -46,6 +46,15 @@ COALITION_TAB = "In-Depth Landscape"
 PTV_SIGNUP = "https://protectthevote.net/"
 PTV_HOST = "app.protectthevote.net"
 
+# Front doors Rob set by hand. They outrank column K, and sweep_apply enforces
+# them through front_door like any other link. Remove an entry when the state
+# gives a better landing place.
+FRONT_DOOR_OVERRIDES = {
+    # K34 is an Airtable form, not a landing place. PTV until NY says otherwise
+    # (Rob, 2026-09-29).
+    "NY": PTV_SIGNUP,
+}
+
 
 def host(url: str) -> str:
     m = re.match(r"^https?://([^/?#:]+)", url or "", re.I)
@@ -94,12 +103,40 @@ def fetch_hub_links(url: str) -> list[dict]:
     return out
 
 
+URL_RE = re.compile(r"https?://[^\s<>\"']+", re.I)
+
+
+def parse_k_cell(value) -> tuple[str | None, list[dict] | None]:
+    """A column K cell as (single link, inline hub links).
+
+    Most cells hold one URL. Some list one link per role instead, as
+    'Label: URL' lines (TX, 2026-09-29). Two or more URLs make an inline hub,
+    handled exactly like a Linktree: one item per role link. A lone URL with
+    a label around it is just that URL.
+    """
+    text = as_text(value).replace("\xa0", " ")
+    single = normalize_link(text.strip())
+    if single:
+        return single, None
+    links = []
+    for line in text.splitlines():
+        for m in URL_RE.finditer(line):
+            url = m.group(0).rstrip(".,;)")
+            label = re.sub(r"(?i)[\s:\-–]*(link)?[\s:\-–]*$", "", line[:m.start()]).strip()
+            if is_http_url(url):
+                links.append({"title": label, "url": url})
+    if len(links) >= 2:
+        return None, links
+    return (links[0]["url"], None) if links else (None, None)
+
+
 def fetch_training_payload() -> dict:
     with urllib.request.urlopen(TRAINING_PAYLOAD_URL, timeout=30) as r:
         return json.loads(r.read().decode("utf-8"))
 
 
-def read_sheets(sheet_id: str, tab: str, coalition_id: str) -> tuple[list[dict], dict[str, str], list[str]]:
+def read_sheets(sheet_id: str, tab: str, coalition_id: str
+                ) -> tuple[list[dict], dict[str, str], dict[str, list[dict]], list[str]]:
     from ccef_connections import SheetsConnector
 
     with SheetsConnector() as conn:
@@ -116,13 +153,15 @@ def read_sheets(sheet_id: str, tab: str, coalition_id: str) -> tuple[list[dict],
     if not header_k.startswith("recruitment link - general"):
         raise SystemExit(f"ERROR: coalition sheet column K header is {col_k[:1]!r}, "
                          "not 'Recruitment Link - General'. The sheet changed shape; stop.")
-    k_links = {}
+    k_links, k_hubs = {}, {}
     for i, name in enumerate(col_a[1:], start=1):
         code = parse_state(as_text(name))
-        link = normalize_link(col_k[i] if i < len(col_k) else "")
+        link, inline = parse_k_cell(col_k[i] if i < len(col_k) else "")
         if code and link:
             k_links[code] = link
-    return rows, k_links, no_program
+        elif code and inline:
+            k_hubs[code] = inline
+    return rows, k_links, k_hubs, no_program
 
 
 def build_worklist(payload: dict, sheet_rows: list[dict], k_links: dict[str, str],
@@ -151,7 +190,8 @@ def build_worklist(payload: dict, sheet_rows: list[dict], k_links: dict[str, str
     for code, name in STATES.items():
         items = trainings.get(code) or []
         ptv = any(host(t.get("url", "")) == PTV_HOST for t in items)
-        front_door = k_links.get(code) or (PTV_SIGNUP if ptv else None)
+        front_door = (FRONT_DOOR_OVERRIDES.get(code) or k_links.get(code)
+                      or (PTV_SIGNUP if ptv else None))
         roles = defaultdict(list)
         for t in items:
             roles[as_text(t.get("role")) or "(no role given)"].append({
@@ -168,7 +208,8 @@ def build_worklist(payload: dict, sheet_rows: list[dict], k_links: dict[str, str
             "ptv_state": ptv,
             "k_link": k_links.get(code),
             "front_door": front_door,
-            "agent_picks_link": bool(items) and front_door is None,
+            "front_door_override": code in FRONT_DOOR_OVERRIDES,
+            "agent_picks_link": bool(items) and front_door is None and not hubs.get(code),
             # A Linktree front door: the state listed its roles itself. Items
             # come from these links, each linking to its own URL (Rob,
             # 2026-09-25, for FL).
@@ -208,9 +249,11 @@ def main() -> int:
         return 2
 
     payload = fetch_training_payload()
-    rows, k_links, no_program = read_sheets(sheet_id, tab, coalition_id)
+    rows, k_links, k_hubs, no_program = read_sheets(sheet_id, tab, coalition_id)
     hubs = {code: fetch_hub_links(url) for code, url in k_links.items()
-            if is_hub(url) and code not in no_program}
+            if is_hub(url) and code not in no_program and code not in FRONT_DOOR_OVERRIDES}
+    hubs.update({code: links for code, links in k_hubs.items()
+                 if code not in no_program and code not in FRONT_DOOR_OVERRIDES})
     wl = build_worklist(payload, rows, k_links, hubs, no_program)
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -222,7 +265,8 @@ def main() -> int:
     print(f"  states with trainings: {len(with_roles)}  (PTV {sum(s[c]['ptv_state'] for c in with_roles)})")
     print(f"  column K links: {len(k_links)}  ({', '.join(sorted(k_links))})")
     for code, links in sorted(hubs.items()):
-        print(f"  hub {code}: {len(links)} links on its Linktree")
+        where = "listed in its column K cell" if code in k_hubs else "on its Linktree"
+        print(f"  hub {code}: {len(links)} links {where}")
     print(f"  no program here (sweep writes nothing): {', '.join(no_program) or 'none'}")
     print(f"  agent picks link:{', '.join(c for c in with_roles if s[c]['agent_picks_link']) or 'none'}")
     print(f"  current sweep rows: {len(wl['current_sweep_rows'])}; staff-owned keys: {len(wl['staff_owned_keys'])}")

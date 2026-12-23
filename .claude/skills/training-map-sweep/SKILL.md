@@ -45,8 +45,10 @@ From the repo root, with the project venv:
 
 Read the printed summary, then `tmp/sweep/worklist.json`. Per state it gives:
 `ptv_state`, `k_link` (the state's own recruitment link, from coalition-plan
-column K), `front_door` (already resolved: K, else protectthevote.net for PTV
-states), `agent_picks_link`, `has_staff_rows`, and `roles`, the trainings
+column K), `front_door` (already resolved: a hand-set override in
+`sweep_worklist.py`'s `FRONT_DOOR_OVERRIDES`, else K, else protectthevote.net
+for PTV states), `front_door_override` (true when Rob's override outranks K;
+link to `front_door` and don't flag the ignored K link), `agent_picks_link`, `has_staff_rows`, and `roles`, the trainings
 grouped by their raw role string. It also gives `current_sweep_rows` (what you
 wrote last time) and `staff_owned_keys` (keys a human took over).
 
@@ -86,7 +88,8 @@ For each state with trainings:
 - **`(no role given)`:** infer the role from the training names if it's clear,
   otherwise use "Election Protection Volunteer".
 - **Hub states** (`hub_links` is set: the state's column K link is a
-  Linktree, currently FL). The state listed its own roles, so **the hub
+  Linktree, currently FL, or its K cell lists two or more labeled links, one
+  per role, currently TX; then `k_link` is null). The state listed its own roles, so **the hub
   replaces the training data for that state.** Make one item per hub link
   that is a volunteer role someone can sign up for, linking to **that link's
   own URL**. Take the title from the hub entry, cleaned. Put who it's for

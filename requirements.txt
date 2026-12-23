@@ -1,0 +1,10 @@
+# What scripts/ and tests/ import. The Civis job does not read this file: it
+# installs its own pinned set in civis/sync_opportunities.sh.
+gspread>=6.0          # sync_opportunities.py catches WorksheetNotFound
+python-dotenv>=1.0    # local .env loading
+tzdata                # zoneinfo on Windows; "ends" cutoffs are America/New_York
+pytest                # tests/
+
+# ccef-connections installs from a local clone whose path differs per machine,
+# so install it editable, separately:
+#   .venv/Scripts/python.exe -m pip install -e "<path-to-ccef-connections>[sheets]"

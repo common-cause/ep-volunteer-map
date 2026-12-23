@@ -11,3 +11,6 @@ inbox/
 __pycache__/
 _site/
 logs/
+
+# Session handoff. This repo is PUBLIC and the handoff is internal: keep it local.
+HANDOFF.md

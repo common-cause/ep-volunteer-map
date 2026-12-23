@@ -1,6 +1,6 @@
 # Scheduled Scripts — EP Volunteer Map
 
-*Last verified: 2026-09-25 (end-to-end run: Sheet → Civis → commit → Pages → live JSON)*
+*Last verified: 2026-12-23 (job config and latest run read from Civis). Last end-to-end publish: 2026-10-31.*
 
 ## Workflows
 
@@ -46,11 +46,20 @@ body in the Civis UI. Credentials/env the job must provide (see the
 - **PAT:** fine-grained, resource owner common-cause, this repo only,
   **Contents: Read and write** (read-only fails the push with a 403,
   "Resource not accessible by personal access token"). **Expires
-  2026-12-24**: rotate it before then if the map is still live
-  (`civis_rotate_credential` on 39693, plus the meta `.env`).
+  2026-12-24**. To renew: `civis_rotate_credential` on 39693, plus the meta `.env`.
+- **What the expiry breaks.** Nothing at first. The job uses the PAT only when
+  the content differs from what's on `main`, so while the Sheet is unchanged
+  every run still ends green with "No content change". The first change that
+  would alter the page (a Sheet edit; no live row has an `ends` date) makes the
+  GitHub call fail with a 401. That run fails and mails the address above, and so
+  does each one after it. The page keeps its last good list. Hand `git push`es
+  and the Pages deploy don't use this PAT. **So green runs don't prove the PAT works.**
+- **To pause the job:** `civis_set_schedule(job_id=370504796, unschedule=True)`,
+  or in the Civis UI open job 370504796 and turn its schedule off. **To
+  resume:** `civis_set_schedule(job_id=370504796, hours="7,15")`, then
+  check that `civis_job(370504796)` reads `daily 07:00, 15:00 America/New_York`.
 - **Setup gaps in the civis MCP (2026-09-25):** `civis_create_job` binds only
-  credential ids and `civis_set_schedule` takes one hour, so `GOOGLE_SHEET_ID`
-  and the two-hour schedule were set with the civis Python client
+  credential ids, so `GOOGLE_SHEET_ID` was set with the civis Python client
   (`scripts.patch_containers`, then read back). Re-creating the job would need
   the same.
 

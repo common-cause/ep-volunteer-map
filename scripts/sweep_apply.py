@@ -98,9 +98,8 @@ def validate(proposal: dict, worklist: dict) -> list[str]:
         if st.get("hub_links"):
             if link not in {h["url"] for h in st["hub_links"]}:
                 errors.append(f"{where}: {code}'s front door is a link hub; link must be one of its links")
-            # One item per hub link. Two roles on one link means a role was
-            # relinked to a sibling's URL (PA legal monitor -> PA poll monitor,
-            # 2026-10-02), which membership alone can't catch.
+            # One item per hub link: two roles on one link means one of them
+            # points at the wrong page.
             elif (code, link) in hub_used:
                 errors.append(f"{where}: {code} hub link already used by {hub_used[(code, link)]}; "
                               "each hub link is one role")

@@ -46,12 +46,10 @@ COALITION_TAB = "In-Depth Landscape"
 PTV_SIGNUP = "https://protectthevote.net/"
 PTV_HOST = "app.protectthevote.net"
 
-# Front doors Rob set by hand. They outrank column K, and sweep_apply enforces
-# them through front_door like any other link. Remove an entry when the state
-# gives a better landing place.
+# Front doors Rob set by hand. They outrank column K. Remove an entry when the
+# state gives a better landing place.
 FRONT_DOOR_OVERRIDES = {
-    # K34 is an Airtable form, not a landing place. PTV until NY says otherwise
-    # (Rob, 2026-09-29).
+    # NY's column K link is an Airtable form, not a landing place.
     "NY": PTV_SIGNUP,
 }
 
@@ -83,10 +81,9 @@ def is_hub(url: str | None) -> bool:
 def fetch_hub_links(url: str) -> list[dict]:
     """The link list a state published on a Linktree front door.
 
-    Read from the page's embedded __NEXT_DATA__ JSON, which carries the exact
-    URLs, rather than scraped from rendered text. Only http(s) links are kept;
-    headers (e.g. a hotline banner) have no URL and drop out here. The agent
-    decides which of what's left are volunteer roles.
+    Read from the page's embedded __NEXT_DATA__ JSON. Headers (e.g. a hotline
+    banner) have no URL and drop out; the agent decides which of the rest are
+    volunteer roles.
     """
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (ep-volunteer-map sweep)"})
     with urllib.request.urlopen(req, timeout=30) as r:
@@ -109,10 +106,8 @@ URL_RE = re.compile(r"https?://[^\s<>\"']+", re.I)
 def parse_k_cell(value) -> tuple[str | None, list[dict] | None]:
     """A column K cell as (single link, inline hub links).
 
-    Most cells hold one URL. Some list one link per role instead, as
-    'Label: URL' lines (TX, 2026-09-29). Two or more URLs make an inline hub,
-    handled exactly like a Linktree: one item per role link. A lone URL with
-    a label around it is just that URL.
+    Most cells hold one URL. Two or more URLs, as 'Label: URL' lines, make an
+    inline hub, handled like a Linktree: one item per role link.
     """
     text = as_text(value).replace("\xa0", " ")
     single = normalize_link(text.strip())
@@ -210,12 +205,11 @@ def build_worklist(payload: dict, sheet_rows: list[dict], k_links: dict[str, str
             "front_door": front_door,
             "front_door_override": code in FRONT_DOOR_OVERRIDES,
             "agent_picks_link": bool(items) and front_door is None and not hubs.get(code),
-            # A Linktree front door: the state listed its roles itself. Items
-            # come from these links, each linking to its own URL (Rob,
-            # 2026-09-25, for FL).
+            # A link-hub front door: the state listed its roles itself, so items
+            # come from these links, each with its own URL.
             "hub_links": hubs.get(code),
-            # Listed on the Sheet's "No program here" tab: the map draws it
-            # blank, and the sweep writes nothing for it (Rob, 2026-09-25).
+            # On the Sheet's "No program here" tab: the map draws it blank, and
+            # the sweep writes nothing for it.
             "no_program": code in no_program,
             "has_staff_rows": code in staff_states,
             "roles": dict(roles),

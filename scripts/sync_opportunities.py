@@ -28,7 +28,7 @@ Sheet schema (row 1, headers case-insensitive; see docs/SPEC.md):
 Any other column (e.g. "last updated", "updated by") is ignored: the output is
 an allowlist, so a column added to the Sheet later never reaches the page.
 
-"No program here" tab (Rob, 2026-09-25): one `state` column. Each state listed
+"No program here" tab: one `state` column. Each state listed
 there is drawn blank on the map, with no panel, no default PTV item, nothing.
 It outranks the Opportunities tab: that state's rows are dropped with a
 warning. A missing tab or `state` header publishes nothing, since otherwise
@@ -262,7 +262,7 @@ def build_payload(states: dict, generated_at: str, no_program: list[str] = ()) -
                        "no_program": len(no_program)},
         },
         "states": states,
-        # Drawn blank on the map: no panel, no default item (Rob, 2026-09-25).
+        # Drawn blank on the map: no panel, no default item.
         "no_program": list(no_program),
     }
 
